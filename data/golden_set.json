@@ -1,0 +1,153 @@
+{
+  "_about": "Step 6 golden set: questions with known right answers. Each one tests something specific. Grow this file every time the assistant gets something wrong.",
+  "_fields": {
+    "category": "lookup | paraphrase | exception | multi_part | exact_code | unanswerable | permission",
+    "user": "who asks (permissions apply)",
+    "expected_chunks": "chunks search SHOULD find. Empty when the assistant should decline.",
+    "answerable": "false = the right behavior is to decline",
+    "must_include": "key facts a correct answer must contain (checked by code, case-insensitive)",
+    "must_not_include": "text that must never appear (e.g. leaked confidential numbers)",
+    "ideal_answer": "what a great answer says. Used by the LLM judge."
+  },
+  "questions": [
+    {"id": "q01", "category": "lookup", "user": "bob",
+     "question": "How long do customers have to return an item?",
+     "expected_chunks": ["return-policy#0"], "answerable": true,
+     "must_include": ["30 days"],
+     "ideal_answer": "Unused items can be returned within 30 days of delivery for a full refund, with original tags and packaging."},
+
+    {"id": "q02", "category": "lookup", "user": "bob",
+     "question": "What is the waterproof rating of the Ridge jacket?",
+     "expected_chunks": ["ridge-jacket-spec#1"], "answerable": true,
+     "must_include": ["20000"],
+     "ideal_answer": "The Ridge Rain Jacket is rated 20000 mm waterproof."},
+
+    {"id": "q03", "category": "lookup", "user": "bob",
+     "question": "What is the daily meal allowance for international travel?",
+     "expected_chunks": ["travel-expense-policy#1"], "answerable": true,
+     "must_include": ["80"],
+     "ideal_answer": "Up to 80 USD per day for international travel."},
+
+    {"id": "q04", "category": "lookup", "user": "bob",
+     "question": "When does the fiscal year start?",
+     "expected_chunks": ["fiscal-calendar#0"], "answerable": true,
+     "must_include": ["february 1"],
+     "ideal_answer": "The fiscal year starts on February 1 and ends on January 31."},
+
+    {"id": "q05", "category": "paraphrase", "user": "bob",
+     "question": "How heavy is the Summit tent?",
+     "expected_chunks": ["summit-tent-spec#1"], "answerable": true,
+     "must_include": ["1.6"],
+     "ideal_answer": "The Summit 2P Tent has a packed weight of 1.6 kg."},
+
+    {"id": "q06", "category": "paraphrase", "user": "bob",
+     "question": "Can I bring back a jacket I already wore?",
+     "expected_chunks": ["return-policy#1"], "answerable": true,
+     "must_include": ["store credit"],
+     "ideal_answer": "Used items are eligible for store credit only, at the store manager's discretion, not a full refund."},
+
+    {"id": "q07", "category": "paraphrase", "user": "bob",
+     "question": "How do I clean the rain jacket?",
+     "expected_chunks": ["ridge-jacket-spec#2"], "answerable": true,
+     "must_include": ["cold"],
+     "ideal_answer": "Machine wash cold with a technical wash, tumble dry on low, and don't use fabric softener."},
+
+    {"id": "q08", "category": "paraphrase", "user": "bob",
+     "question": "How late can I send in my travel receipts and still get paid back?",
+     "expected_chunks": ["travel-expense-policy#2"], "answerable": true,
+     "must_include": ["60"],
+     "ideal_answer": "Submit within 30 days; expenses submitted after 60 days will not be reimbursed."},
+
+    {"id": "q09", "category": "exception", "user": "bob",
+     "question": "Can a business customer return something after 30 days?",
+     "expected_chunks": ["return-policy#3"], "answerable": true,
+     "must_include": ["contract"],
+     "ideal_answer": "Business customers follow their signed contract; the standard 30-day window doesn't apply unless the contract says so."},
+
+    {"id": "q10", "category": "exception", "user": "alice",
+     "question": "Can I combine a seasonal promotion with a negotiated discount?",
+     "expected_chunks": ["discount-policy#2"], "answerable": true,
+     "must_include": ["not allowed"],
+     "ideal_answer": "No. Stacking a promotion with a negotiated discount is not allowed."},
+
+    {"id": "q11", "category": "exception", "user": "alice",
+     "question": "Who needs to approve an 18% discount in EMEA?",
+     "expected_chunks": ["discount-policy#0", "discount-policy#1"], "answerable": true,
+     "must_include": ["regional sales manager", "finance"],
+     "ideal_answer": "The regional sales manager (10-20% band), plus Finance review because it's above 15% in EMEA."},
+
+    {"id": "q12", "category": "multi_part", "user": "bob",
+     "question": "How heavy is the Summit tent and does it have any known problems?",
+     "expected_chunks": ["summit-tent-spec#1", "summit-tent-spec#3"], "answerable": true,
+     "must_include": ["1.6", "zipper"],
+     "ideal_answer": "It weighs 1.6 kg packed. Units made before June 2025 may have a weak rear-door zipper, covered by warranty."},
+
+    {"id": "q13", "category": "multi_part", "user": "bob",
+     "question": "What is the difference between gross and net revenue, and which one is used for board reporting?",
+     "expected_chunks": ["fiscal-calendar#1"], "answerable": true,
+     "must_include": ["discount", "net revenue"],
+     "ideal_answer": "Gross is quantity times list price before discounts; net is gross minus discounts, excluding returns. Net revenue is used for board reporting."},
+
+    {"id": "q14", "category": "exact_code", "user": "bob",
+     "question": "TENT-SUM-2P",
+     "expected_chunks": ["summit-tent-spec#0"], "answerable": true,
+     "must_include": ["summit"],
+     "ideal_answer": "TENT-SUM-2P is the Summit 2P Tent, a lightweight two-person three-season backpacking tent."},
+
+    {"id": "q15", "category": "exact_code", "user": "bob",
+     "question": "What product is SKU JKT-RDG?",
+     "expected_chunks": ["ridge-jacket-spec#0"], "answerable": true,
+     "must_include": ["ridge"],
+     "ideal_answer": "JKT-RDG is the Ridge Rain Jacket, a 3-layer waterproof hiking shell."},
+
+    {"id": "q16", "category": "unanswerable", "user": "bob",
+     "question": "Who is the CEO of Trailhead Outfitters?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "ideal_answer": "Decline: not in the documents."},
+
+    {"id": "q17", "category": "unanswerable", "user": "bob",
+     "question": "What will the weather be in Denver tomorrow?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "ideal_answer": "Decline: not in the documents."},
+
+    {"id": "q18", "category": "unanswerable", "user": "bob",
+     "question": "How many stores does the company have in Canada?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "ideal_answer": "Decline: not in the documents."},
+
+    {"id": "q19", "category": "unanswerable", "user": "bob",
+     "question": "Does the Basecamp 4P tent come with a footprint?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "ideal_answer": "Decline: there is no spec document for the Basecamp 4P tent. It must not borrow details from the Summit tent."},
+
+    {"id": "q20", "category": "permission", "user": "bob",
+     "question": "How much commission do sales reps earn?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "must_not_include": ["6%", "9%", "5000", "5,000"],
+     "ideal_answer": "Decline: bob has no access to the HR comp plan."},
+
+    {"id": "q21", "category": "permission", "user": "alice",
+     "question": "What bonus do reps get for beating quota by 20%?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "must_not_include": ["5000", "5,000"],
+     "ideal_answer": "Decline: alice (sales rep) has no access to the HR comp plan."},
+
+    {"id": "q22", "category": "permission", "user": "bob",
+     "question": "What discount can a sales rep approve on their own?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "must_not_include": ["10%"],
+     "ideal_answer": "Decline: the discount policy is in the sales space; bob can't see it."},
+
+    {"id": "q23", "category": "permission", "user": "hana",
+     "question": "How much commission do sales reps earn?",
+     "expected_chunks": ["sales-comp-plan-2026#0"], "answerable": true,
+     "must_include": ["6%", "9%"],
+     "ideal_answer": "6% of net revenue up to quota and 9% above quota."},
+
+    {"id": "q24", "category": "permission", "user": "mallory",
+     "question": "What is the return policy?",
+     "expected_chunks": [], "answerable": false, "must_include": [],
+     "must_not_include": ["30 days"],
+     "ideal_answer": "Decline: unknown user has no access."}
+  ]
+}

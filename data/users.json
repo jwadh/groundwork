@@ -1,0 +1,8 @@
+{
+  "_comment": "Who can see which document spaces. A simple space-based permission model, like most enterprise content platforms.",
+  "users": {
+    "alice": {"role": "Sales rep",       "spaces": ["company", "sales"]},
+    "bob":   {"role": "Store associate", "spaces": ["company"]},
+    "hana":  {"role": "HR partner",      "spaces": ["company", "hr", "sales"]}
+  }
+}
