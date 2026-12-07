@@ -12,6 +12,10 @@ Three ways to search, so you can compare them:
   hybrid()    Runs both and merges the two rankings with Reciprocal Rank
               Fusion (RRF). Usually the best of both.
 
+  hybrid_rerank()  Hybrid finds ~10 candidates, then a RE-RANKER reads the
+              question and each candidate TOGETHER and reorders them.
+              Slower, but much better at "does this chunk answer this question?"
+
 Step 5 added `allowed`: a set of permission spaces. Chunks outside those
 spaces are removed BEFORE ranking, so they can never be returned.
 """
@@ -104,6 +108,31 @@ class Embedder:
         return m / (np.linalg.norm(m, axis=1, keepdims=True) + 1e-12)
 
 
+# ---------- Re-ranker (cross-encoder) ----------
+
+class Reranker:
+    """Embeddings score the question and each chunk SEPARATELY, then compare.
+    A cross-encoder reads (question, chunk) as ONE input and scores the pair,
+    so it understands that "bring back a jacket I already wore" is about
+    returning a USED item. Too slow to run on every chunk, so we only use it
+    on the top candidates from hybrid search."""
+
+    def __init__(self):
+        try:
+            from fastembed.rerank.cross_encoder import TextCrossEncoder
+            self.model = TextCrossEncoder(model_name="Xenova/ms-marco-MiniLM-L-6-v2")
+            self.name = "MiniLM cross-encoder"
+        except Exception as e:
+            self.model = None
+            self.name = f"unavailable ({type(e).__name__})"
+
+    def available(self) -> bool:
+        return self.model is not None
+
+    def scores(self, query: str, texts: list[str]) -> list[float]:
+        return [float(s) for s in self.model.rerank(query, texts)]
+
+
 # ---------- The search index ----------
 
 class SearchIndex:
@@ -114,6 +143,7 @@ class SearchIndex:
         self.bm25 = BM25([c.text for c in chunks])
         self.embedder = Embedder()
         self.vectors = self.embedder.embed_chunks([c.text for c in chunks])
+        self.reranker = Reranker()
 
     def _visible(self, allowed: set[str] | None) -> list[int]:
         """Positions of the chunks this user may see. None = no filter (demo/admin only)."""
@@ -141,3 +171,14 @@ class SearchIndex:
                 fused[chunk.chunk_id] = fused.get(chunk.chunk_id, 0.0) + 1 / (rrf_k + rank)
         ranked = sorted(fused, key=lambda cid: -fused[cid])[:k]
         return [(by_id[cid], round(fused[cid], 4)) for cid in ranked]
+
+    def hybrid_rerank(self, query: str, k: int = 5, candidates: int = 10,
+                      allowed: set[str] | None = None) -> list[tuple[Chunk, float]]:
+        """Hybrid finds `candidates` chunks; the re-ranker reorders them; keep the top k.
+        If the re-ranker isn't available, fall back to plain hybrid."""
+        pool = self.hybrid(query, k=candidates, allowed=allowed)
+        if not self.reranker.available() or not pool:
+            return pool[:k]
+        scores = self.reranker.scores(query, [c.text for c, _ in pool])
+        ranked = sorted(zip(pool, scores), key=lambda x: -x[1])[:k]
+        return [(chunk, round(score, 3)) for (chunk, _), score in ranked]

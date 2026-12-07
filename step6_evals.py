@@ -14,7 +14,7 @@ from assistant.search import SearchIndex
 
 questions = load_golden()
 index = SearchIndex(chunk_all(load_documents()))
-print(f"Golden set: {len(questions)} questions.  Embeddings: {index.embedder.name}\n")
+print(f"Golden set: {len(questions)} questions.  Embeddings: {index.embedder.name}  Re-ranker: {index.reranker.name}\n")
 report = {}
 
 # ---------- Part 1: retrieval, comparing the three search methods ----------
@@ -24,15 +24,16 @@ print("=" * 78)
 cats = ["lookup", "paraphrase", "exception", "multi_part", "exact_code", "permission", "ALL"]
 print(f"{'method':10}" + "".join(f"{c[:10]:>11}" for c in cats) + "   (recall@4)")
 report["retrieval"] = {}
-for method in ("keyword", "semantic", "hybrid"):
+for method in ("keyword", "semantic", "hybrid", "hybrid_rerank"):
     r = retrieval_eval(index, questions, method)
     report["retrieval"][method] = r
     row = "".join(f"{r['by_category'].get(c, {}).get('recall@k', float('nan')):>11.2f}" for c in cats)
-    print(f"{method:10}{row}")
-hy = report["retrieval"]["hybrid"]
-print(f"\nHybrid MRR (how high the right chunk ranks, 1.0 = always first): {hy['by_category']['ALL']['MRR']:.2f}")
+    print(f"{method[:13]:13}{row[3:]}")
+print("\nMRR (how high the right chunk ranks, 1.0 = always first):",
+      "  ".join(f"{m}={report['retrieval'][m]['by_category']['ALL']['MRR']:.2f}" for m in report["retrieval"]))
+hy = report["retrieval"]["hybrid_rerank"]
 for m in hy["misses"]:
-    print(f"  hybrid missed {m['id']}: \"{m['question']}\"\n      expected {m['expected']}\n      got      {m['got']}")
+    print(f"  hybrid_rerank missed {m['id']}: \"{m['question']}\"\n      expected {m['expected']}\n      got      {m['got']}")
 
 # ---------- Part 2: decline threshold ----------
 print("\n" + "=" * 78)

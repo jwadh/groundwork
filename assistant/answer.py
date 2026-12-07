@@ -68,7 +68,7 @@ def find_citations(text: str) -> list[int]:
 
 class Assistant:
     def __init__(self, index: SearchIndex, llm: LLM | None = None, top_k: int = 5,
-                 min_similarity: float = 0.60):
+                 min_similarity: float = 0.60, use_reranker: bool = True):
         self.index = index
         self.llm = llm or LLM()
         self.top_k = top_k                    # how many chunks to send to the LLM
@@ -76,6 +76,8 @@ class Assistant:
         # calling the LLM. Too high = refuses good questions. Too low = sends junk to
         # the LLM. Step 6 measures the right value instead of guessing.
         self.min_similarity = min_similarity
+        # Step 6 fix: re-rank hybrid's top candidates before sending them to the LLM.
+        self.use_reranker = use_reranker
 
     def ask(self, question: str, user: str | None = None) -> Answer:
         # Step 5: permissions. user=None means no filter (only for the Step 4 demo).
@@ -90,7 +92,8 @@ class Assistant:
             return Answer(question, DECLINE_MESSAGE, user=user, declined=True, top_score=top_score,
                           reason=f"best match {top_score:.2f} < threshold {self.min_similarity:.2f}")
 
-        chunks = [c for c, _ in self.index.hybrid(question, k=self.top_k, allowed=allowed)]
+        search = self.index.hybrid_rerank if self.use_reranker else self.index.hybrid
+        chunks = [c for c, _ in search(question, k=self.top_k, allowed=allowed)]
 
         if not self.llm.available():
             # Offline fallback: no LLM, so just show the best chunk. Not a real answer.
